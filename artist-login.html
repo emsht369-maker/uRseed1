@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta
+  name="viewport"
+  content="width=device-width,
+           initial-scale=1,
+           maximum-scale=1,
+           minimum-scale=1,
+           user-scalable=no,
+           viewport-fit=cover"
+/>
+<script src="//code.tidio.co/vsnfaxk0z6a7osfu8bf1ntiwry9jybcp.js" async></script>
+
+<title>Artist Login | uRSeed</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://kit.fontawesome.com/a2e0e6ad4b.js" crossorigin="anonymous"></script>
+
+<style>
+*{ box-sizing:border-box; font-family:'Poppins',sans-serif; }
+body{
+  margin:0;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  color:white;
+  background:linear-gradient(135deg,#05082b,#0b1450);
+}
+.card{
+  background:rgba(17,24,74,.95);
+  padding:35px 30px;
+  width:90%;
+  max-width:380px;
+  border-radius:18px;
+  box-shadow:0 20px 40px rgba(0,0,0,.7);
+}
+h2{
+  text-align:center;
+  margin-bottom:25px;
+  color:#00ffd5;
+}
+.input-group{ margin-bottom:15px; }
+.input-group input{
+  width:100%;
+  padding:12px 14px;
+  border-radius:10px;
+  border:none;
+  outline:none;
+}
+.forgot{
+  text-align:right;
+  font-size:.8rem;
+  margin-bottom:10px;
+  color:#ff000d;
+  cursor:pointer;
+  border: 1px solid red;
+  padding:5px;
+  width:fit-content;
+  border-radius: 9px;
+}
+.forgot:hover{
+  padding: 6px;
+  background-color: rgb(84, 23, 118);
+}
+.note{
+  font-size:.7rem;
+  opacity:.7;
+  margin-bottom:15px;
+}
+.buttons{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+button{
+  padding:12px;
+  border-radius:10px;
+  border:none;
+  font-size:1rem;
+  font-weight:600;
+  cursor:pointer;
+}
+.login{ background:#00ffd5; color:#000; }
+.register{
+  background:transparent;
+  color:#00ffd5;
+  border:2px solid #00ffd5;
+}
+.back{
+  text-align:center;
+  margin-top:20px;
+  font-size:.85rem;
+  cursor:pointer;
+  color:red;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+  <h2>Artist Login</h2>
+
+  <div class="input-group">
+    <input id="email" type="email" placeholder="Email address">
+  </div>
+
+  <div class="input-group">
+    <input id="password" type="password" placeholder="Password">
+  </div>
+
+  <div class="forgot" onclick="forgotPassword()">Forgot?</div>
+  <div class="note">Check spam folder if email doesn’t arrive</div>
+
+  <div class="buttons">
+    <button class="login" onclick="login()">Login</button>
+    <button class="register" onclick="registerUser()">Register</button>
+  </div>
+
+  <div class="back" onclick="location.href='index.html'">← Back to Home</div>
+</div>
+
+<!-- Firebase v8 (KEEP THIS) -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="firebase-config.js"></script>
+
+<script>
+const auth = firebase.auth();
+const db   = firebase.database();
+
+const emailVal = () => email.value.trim();
+const passVal  = () => password.value.trim();
+
+/* LOGIN */
+function login(){
+  if(!emailVal() || !passVal()){
+    alert("Please fill in all fields");
+    return;
+  }
+
+  auth.signInWithEmailAndPassword(emailVal(), passVal())
+    .then(cred=>{
+      return db.ref("users/"+cred.user.uid+"/role").once("value");
+    })
+    .then(snap=>{
+      if(snap.val() !== "artist"){
+        auth.signOut();
+        alert("This account is not an artist");
+        return;
+      }
+      location.href = "artist-jobs.html";
+    })
+    .catch(err=>{
+      alert(err.message);
+    });
+}
+
+/* REGISTER */
+function registerUser(){
+  if(!emailVal() || !passVal()){
+    alert("Please fill in all fields");
+    return;
+  }
+
+  auth.createUserWithEmailAndPassword(emailVal(), passVal())
+    .then(cred=>{
+      return db.ref("users/"+cred.user.uid).set({
+        role: "artist",
+        createdAt: Date.now()
+      });
+    })
+    .then(()=>{
+      alert("Artist account created. You can now login.");
+      auth.signOut();
+    })
+    .catch(err=>{
+      alert(err.message);
+    });
+}
+
+/* RESET PASSWORD */
+function forgotPassword(){
+  if(!emailVal()){
+    alert("Enter your email first");
+    return;
+  }
+  auth.sendPasswordResetEmail(emailVal())
+    .then(()=>alert("Password reset email sent"));
+}
+</script>
+
+</body>
+</html>

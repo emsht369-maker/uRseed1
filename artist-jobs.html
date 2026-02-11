@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Available Jobs | uRSeed</title>
+<meta
+  name="viewport"
+  content="width=device-width,
+           initial-scale=1,
+           maximum-scale=1,
+           minimum-scale=1,
+           user-scalable=no,
+           viewport-fit=cover"
+/>
+<script src="//code.tidio.co/vsnfaxk0z6a7osfu8bf1ntiwry9jybcp.js" async></script>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="firebase-config.js"></script>
+
+<!-- Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+
+<style>
+  *{
+  box-sizing:border-box;
+}
+
+body{
+  margin:0;
+  font-family:Segoe UI, Arial, sans-serif;
+  background:#000106;
+  color:#fff;
+}
+
+/* ===== HEADER ===== */
+header{
+  position:sticky;
+  top:0;
+  z-index:1000;
+  background:rgba(9, 13, 68, 0.95);
+  backdrop-filter:blur(10px);
+  padding:12px 14px;
+  box-shadow:0 6px 20px rgba(0,0,0,.6);
+}
+
+.header-inner{
+  max-width:1100px;
+  margin:auto;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+
+/* LOGO */
+.logo{
+  font-size:1.4rem;
+  font-weight:bold;
+  color:#00ffd5;
+  display:flex;
+  gap:8px;
+  align-items:center;
+  white-space:nowrap;
+}
+
+/* HEADER ACTIONS */
+.header-actions{
+  display:flex;
+  gap:10px;
+  flex-shrink:0;
+}
+
+.back{
+  color:red;
+  border:1px solid red;
+  padding:6px 10px;
+  border-radius:6px;
+  cursor:pointer;
+  font-size:.8rem;
+  flex-shrink:0;
+}
+
+/* ===== SEARCH BAR (MOBILE FIXED) ===== */
+.search-bar{
+  display:flex;
+  gap:8px;
+  width:100%;
+  max-width:600px;
+}
+
+.search-bar input{
+  flex:1;
+  min-width:0;
+  padding:12px;
+  border-radius:8px;
+  border:none;
+  font-size:16px;
+}
+
+/* SEARCH BUTTON WON'T DISAPPEAR */
+.search-bar button{
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  border-radius:8px;
+  border:none;
+  cursor:pointer;
+  background:#0b8e23;
+  font-weight:bold;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+
+/* ===== MAIN ===== */
+main{
+  max-width:1100px;
+  margin:auto;
+  padding:20px 14px;
+}
+
+h2{
+  text-align:center;
+  color:#ffd500;
+  margin-bottom:20px;
+}
+
+/* JOB GRID */
+#jobs{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:16px;
+}
+
+/* ===== JOB CARD ===== */
+.job-card{
+  background:#0a19545d;
+  padding:18px;
+  border-radius:16px;
+  box-shadow:0 10px 26px rgba(0, 2, 3, 0.65);
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+/* PRODUCER HEADER */
+.job-header{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.job-avatar{
+  width:54px;
+  height:54px;
+  border-radius:50%;
+  object-fit:cover;
+  border:2px solid #ff00d9;
+  flex-shrink:0;
+}
+
+.job-producer{
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+
+.job-producer .name{
+  font-weight:600;
+  color:#ff0000;
+  font-size:1.5rem;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.job-producer .country{
+  font-size:.8rem;
+  opacity:.85;
+}
+
+/* CONTENT */
+.job-title{
+  font-size:1.05rem;
+  color:#fec803;
+  margin-top:6px;
+}
+
+.job-bio,
+.job-desc,
+.job-skill{
+  font-size:.85rem;
+  opacity:.9;
+  line-height:1.4;
+}
+
+.job-desc{
+  background:rgba(0,0,0,.25);
+  padding:10px;
+  border-radius:10px;
+}
+
+/* BUTTON */
+.job-card button{
+  margin-top:auto;
+  width:100%;
+  padding:12px;
+  border-radius:12px;
+  border:none;
+  cursor:pointer;
+  font-weight:bold;
+  background:#33894c;
+}
+
+.job-card button:hover{
+  background:#00cbb3;
+   transform: translateY(-4px);
+    transition: 0.3s ease;
+    box-shadow: 0 14px 28px rgba(0,0,0,0.7);
+}
+
+/* ===== MOBILE SAFETY ===== */
+html, body{
+  -webkit-text-size-adjust:100%;
+  touch-action:manipulation;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo"><i class="fas fa-briefcase"></i> uRSeed</div>
+
+    <div class="header-actions">
+      <div class="back" onclick="location.href='artist-inbox.html'">chats</div>
+      <div class="back" onclick="location.href='artist-profile.html'">create Profile</div>
+      <div class="back" onclick="logout()">Logout</div>
+    </div>
+
+    <div class="search-bar">
+      <input id="searchTitle" placeholder="Search job title">
+      <input id="searchCountry" placeholder="Search country">
+      <button id="searchBtn"><i class="fas fa-search"></i></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <h2>Available Jobs</h2>
+  <div id="jobs"></div>
+</main>
+
+<script>
+const jobsDiv = document.getElementById("jobs");
+const searchTitleInput = document.getElementById("searchTitle");
+const searchCountryInput = document.getElementById("searchCountry");
+const searchBtn = document.getElementById("searchBtn");
+
+let currentUser = null;
+let allJobs = [];
+let jobsRef = null;
+
+/* AUTH */
+firebase.auth().onAuthStateChanged(user=>{
+  if(!user){
+    location.href="artist-login.html";
+    return;
+  }
+
+  currentUser = user;
+
+  firebase.database().ref("users/"+user.uid).once("value").then(snap=>{
+    const data = snap.val();
+
+    if(!data || data.role!=="artist"){
+      firebase.auth().signOut();
+      location.href="index.html";
+      return;
+    }
+
+    if(data.profileCompleted!==true){
+      location.href="artist-profile.html";
+      return;
+    }
+
+    loadJobs();
+  });
+});
+
+/* LOAD JOBS — NEWEST FIRST */
+function loadJobs(){
+  jobsRef = firebase.database().ref("jobs");
+  jobsRef.on("value", snap=>{
+    allJobs = [];
+    snap.forEach(s=>{
+      allJobs.push({ id:s.key, ...s.val() });
+    });
+    allJobs.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    renderJobs(allJobs);
+  });
+}
+
+/* RENDER */
+function renderJobs(list){
+  jobsDiv.innerHTML = "";
+
+  if(!list.length){
+    jobsDiv.innerHTML = "<p>No jobs found.</p>";
+    return;
+  }
+
+  list.forEach(job=>{
+    const card = document.createElement("div");
+    card.className = "job-card";
+
+    const header = document.createElement("div");
+    header.className = "job-header";
+
+    const avatar = document.createElement("img");
+    avatar.className = "job-avatar";
+    avatar.src = job.companyPhoto || "https://via.placeholder.com/100";
+
+    const producer = document.createElement("div");
+    producer.className = "job-producer";
+
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = job.companyName || "Unknown";
+
+    const country = document.createElement("div");
+    country.className = "country";
+    country.textContent = job.country || "";
+
+    producer.append(name,country);
+    header.append(avatar,producer);
+
+    const title = document.createElement("div");
+    title.className = "job-title";
+    title.textContent = job.jobTitle || "No title";
+
+    const bio = document.createElement("div");
+    bio.className = "job-bio";
+    bio.textContent = job.bio || "";
+
+    const desc = document.createElement("div");
+    desc.className = "job-desc";
+    desc.textContent = job.jobDescription || "";
+
+    const skill = document.createElement("div");
+    skill.className = "job-skill";
+    skill.innerHTML = "<b>Skill:</b> " + (job.skill || "N/A");
+
+    const btn = document.createElement("button");
+    btn.innerHTML = `<i class="fas fa-comments"></i> Contact Producer`;
+    btn.onclick = ()=>contactProducer(job.producerId, job.id);
+
+    card.append(header,title,bio,desc,skill,btn);
+    jobsDiv.appendChild(card);
+  });
+}
+
+/* SEARCH */
+searchBtn.addEventListener("click",()=>{
+  const t = searchTitleInput.value.toLowerCase();
+  const c = searchCountryInput.value.toLowerCase();
+
+  renderJobs(allJobs.filter(j=>
+    (!t || (j.jobTitle||"").toLowerCase().includes(t)) &&
+    (!c || (j.country||"").toLowerCase().includes(c))
+  ));
+});
+
+/* CHAT */
+function contactProducer(producerId, jobId){
+  const chatId = `job_${jobId}_artist_${currentUser.uid}_producer_${producerId}`;
+  const ref = firebase.database().ref("chats/"+chatId);
+
+  ref.once("value", snap=>{
+    if(!snap.exists()){
+      ref.set({
+        jobId,
+        artistId: currentUser.uid,
+        producerId,
+        createdAt: Date.now()
+      });
+    }
+    sessionStorage.setItem("chatId", chatId);
+    location.href="artist-chat.html";
+  });
+}
+
+/* LOGOUT */
+function logout(){
+  if(jobsRef) jobsRef.off();
+  firebase.auth().signOut().then(()=>location.href="artist-login.html");
+}
+</script>
+
+</body>
+</html>

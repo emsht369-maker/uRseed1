@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+  <meta
+  name="viewport"
+  content="width=device-width,
+           initial-scale=1,
+           maximum-scale=1,
+           minimum-scale=1,
+           user-scalable=no,
+           viewport-fit=cover"
+/>
+
+<title>Producer Chat | YourSeed</title>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="firebase-config.js"></script>
+
+<style>
+*{
+  box-sizing:border-box;
+}
+
+html, body{
+  height:100%;
+  overflow:hidden;
+  -webkit-text-size-adjust:100%;
+  touch-action:none; /* stop pinch & sideways zoom */
+}
+
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:#010008f6;
+  color:white;
+  display:flex;
+  flex-direction:column;
+  height:100vh;
+}
+
+/* ===== HEADER ===== */
+header{
+  position:sticky;
+  top:0;
+  z-index:10;
+  padding:10px 12px;
+  background:#11184a;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  color:#00ffd5;
+  flex-shrink:0;
+}
+
+header img{
+  width:40px;
+  height:40px;
+  min-width:40px;
+  min-height:40px;
+  border-radius:50%;
+  object-fit:cover;
+  flex-shrink:0;
+}
+
+#chatName{
+  font-weight:bold;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.back{
+  color:red;
+  cursor:pointer;
+  white-space:nowrap;
+  flex-shrink:0;
+}
+
+/* ===== CHAT AREA ===== */
+#messages{
+  flex:1;
+  padding:12px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+
+  touch-action:pan-y;
+  overscroll-behavior:contain;
+}
+
+/* ===== MESSAGE BUBBLES ===== */
+.msg{
+  max-width:80%;
+  padding:12px 14px;
+  border-radius:16px;
+  font-size:14px;
+  line-height:1.4;
+  position:relative;
+
+  word-break:break-word;
+  overflow-wrap:anywhere;
+
+  touch-action:pan-y;
+}
+
+.me{
+  align-self:flex-end;
+  background:#c207d6e6;
+  border-bottom-right-radius:8px;
+}
+
+.other{
+  align-self:flex-start;
+  background:#3aa306;
+  border-bottom-left-radius:8px;
+}
+
+/* ===== MEDIA INSIDE MESSAGE ===== */
+.msg img,
+.msg video{
+  max-width:100%;
+  width:100%;
+  display:block;
+  border-radius:10px;
+}
+
+/* 🔥 AUDIO FIX (VERY IMPORTANT) */
+.msg audio{
+  width:100% !important;
+  min-width:220px;
+  height:42px;
+  display:block;
+  margin-top:6px;
+}
+
+/* TIME */
+.time{
+  font-size:11px;
+  opacity:.6;
+  margin-top:4px;
+  text-align:right;
+}
+
+/* DELETE BUTTON */
+.delete-btn{
+  position:absolute;
+  top:-6px;
+  right:-6px;
+  background:red;
+  color:white;
+  border-radius:50%;
+  font-size:10px;
+  padding:4px 6px;
+  cursor:pointer;
+  display:none;
+}
+
+.me:hover .delete-btn{
+  display:block;
+}
+
+/* ===== FOOTER ===== */
+footer{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:8px;
+  background:#0f1645;
+  flex-shrink:0;
+
+  touch-action:none;
+}
+
+/* INPUT */
+input[type=text]{
+  flex:1;
+  min-width:0;
+  padding:12px;
+  border-radius:10px;
+  border:none;
+  font-size:16px; /* prevents mobile zoom */
+}
+
+/* BUTTONS */
+button{
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+
+button.rec{
+  background:red;
+  color:white;
+}
+
+/* ICON BUTTON CLASSES */
+.record,
+.send-png,
+.video-png{
+  width:44px;
+  height:44px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="back" onclick="location.href='producer-inbox.html'">← Back</div>
+  <img id="chatAvatar" src="default-avatar.png">
+  <div id="chatName">Artist</div>
+  <button onclick="logout()" style="margin-left:auto;background:red;color:white;">Logout</button>
+</header>
+
+<div id="messages"></div>
+
+<div id="audioPreview" style="display:none;padding:8px;background:#000;"></div>
+
+<footer>
+  <input type="file" id="imageInput" accept="image/*" hidden>
+  <button onclick="imageInput.click()"><img class="video-png" src="vidio.png"></button>
+
+  <button id="recBtn" onclick="toggleRecord()"><img class="record" src="rec.png"></button>
+
+  <input id="text" type="text" placeholder="Type message...">
+  <button onclick="sendText()"><img class="send-png" src="send.png"></button>
+</footer>
+
+<script>
+let user;
+let messagesRef;
+let recorder, recording=false, audioChunks=[], recordedAudio=null;
+
+const chatId = sessionStorage.getItem("chatId");
+if(!chatId) location.href="producer-inbox.html";
+
+/* AUTH + OWNERSHIP CHECK */
+firebase.auth().onAuthStateChanged(u=>{
+  if(!u){ location.href="producer-login.html"; return; }
+  user=u;
+
+  firebase.database().ref("users/"+u.uid+"/role").once("value").then(r=>{
+    if(r.val()!=="producer"){
+      firebase.auth().signOut();
+      location.href="index.html";
+      return;
+    }
+
+    firebase.database().ref("chats/"+chatId).once("value").then(snap=>{
+      const chat = snap.val();
+      if(!chat || chat.producerId !== user.uid){
+        alert("Unauthorized chat access");
+        location.href="producer-inbox.html";
+        return;
+      }
+
+      loadChatInfo(chat);
+      loadMessages();
+    });
+  });
+});
+
+/* CHAT INFO */
+function loadChatInfo(chat){
+  firebase.database().ref("users/"+chat.artistId).once("value").then(s=>{
+    const d=s.val()||{};
+    chatName.innerText=d.name||"Artist";
+    chatAvatar.src=d.photo||"default-avatar.png";
+  });
+}
+
+/* LOAD MESSAGES */
+function loadMessages(){
+  messagesRef = firebase.database().ref("messages/"+chatId);
+
+  messagesRef.on("child_added",snap=>{
+    const m=snap.val();
+    const div=document.createElement("div");
+    div.className="msg "+(m.sender===user.uid?"me":"other");
+    div.id="msg-"+snap.key;
+
+    if(m.type==="image") div.innerHTML=`<img src="${m.data}" style="max-width:100%">`;
+    else if(m.type==="audio") div.innerHTML=`<audio controls src="${m.data}"></audio>`;
+    else div.innerHTML=m.text||"";
+
+    div.innerHTML+=`<div class="time">${new Date(m.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</div>`;
+
+    if(m.sender===user.uid){
+      const del=document.createElement("div");
+      del.className="delete-btn";
+      del.innerText="✕";
+      del.onclick=()=>deleteMessage(snap.key);
+      div.appendChild(del);
+    }
+
+    messages.appendChild(div);
+    messages.scrollTop=messages.scrollHeight;
+  });
+
+  messagesRef.on("child_removed",snap=>{
+    document.getElementById("msg-"+snap.key)?.remove();
+  });
+}
+
+/* SEND */
+function sendText(){
+  if(recordedAudio){
+    sendMessage({type:"audio",data:recordedAudio});
+    clearRecordedAudio();
+    return;
+  }
+
+  const t=text.value.trim();
+  if(!t) return;
+
+  sendMessage({type:"text",text:t});
+  text.value="";
+}
+
+/* IMAGE */
+imageInput.onchange=()=>{
+  const f=imageInput.files[0];
+  if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>sendMessage({type:"image",data:r.result});
+  r.readAsDataURL(f);
+};
+
+/* AUDIO */
+async function toggleRecord(){
+  if(recording){
+    recorder.stop();
+    return;
+  }
+
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  recorder=new MediaRecorder(stream);
+  audioChunks=[];
+  recorder.ondataavailable=e=>audioChunks.push(e.data);
+  recorder.onstop=()=>{
+    stream.getTracks().forEach(t=>t.stop());
+    const blob=new Blob(audioChunks,{type:"audio/webm"});
+    const r=new FileReader();
+    r.onload=()=>showAudioPreview(r.result);
+    r.readAsDataURL(blob);
+    recording=false;
+    recBtn.classList.remove("rec");
+  };
+
+  recorder.start();
+  recording=true;
+  recBtn.classList.add("rec");
+}
+
+function showAudioPreview(src){
+  recordedAudio=src;
+  audioPreview.innerHTML=`<audio controls src="${src}"></audio> <button onclick="clearRecordedAudio()">❌</button>`;
+  audioPreview.style.display="block";
+}
+
+function clearRecordedAudio(){
+  recordedAudio=null;
+  audioPreview.style.display="none";
+  audioPreview.innerHTML="";
+}
+
+/* CORE SEND */
+function sendMessage(p){
+  p.sender=user.uid;
+  p.time=Date.now();
+
+  firebase.database().ref("messages/"+chatId).push(p);
+
+  firebase.database().ref("chats/"+chatId).update({
+    lastMessage: p.type==="text" ? p.text : p.type,
+    lastTime: p.time
+  });
+}
+
+/* DELETE */
+function deleteMessage(id){
+  if(confirm("Delete message?")){
+    firebase.database().ref("messages/"+chatId+"/"+id).remove();
+  }
+}
+
+/* LOGOUT */
+function logout(){
+  if(messagesRef) messagesRef.off();
+  firebase.auth().signOut().then(()=>location.href="producer-login.html");
+}
+</script>
+
+</body>
+</html>

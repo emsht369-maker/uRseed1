@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Artist Chat | uRSeed</title>
+<meta
+  name="viewport"
+  content="width=device-width,
+           initial-scale=1,
+           maximum-scale=1,
+           minimum-scale=1,
+           user-scalable=no,
+           viewport-fit=cover"
+
+           >
+<!-- Firebase v8 -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="firebase-config.js"></script>
+
+<style>
+ body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:black;
+  color:white;
+  display:flex;
+  flex-direction:column;
+  height:100vh;
+  overflow:hidden;
+}
+
+/* ===== HEADER ===== */
+header{
+  position:sticky;
+  top:0;
+  z-index:10;
+  padding:10px 12px;
+  background:#11184a;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  box-shadow:0 2px 6px rgba(0,0,0,.4);
+}
+
+header img{
+  width:42px;
+  height:42px;
+  border-radius:50%;
+  object-fit:cover;
+}
+
+#chatName{
+  font-weight:bold;
+  color:#00ffd5;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.back{
+  color:rgb(190, 14, 14);
+  cursor:pointer;
+  font-weight:bold;
+  border:1px solid red;
+  border-radius:9px;
+  padding:5px 8px;
+  flex-shrink:0;
+}
+
+/* ===== CHAT AREA ===== */
+#messages{
+  flex:1;
+  padding:12px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+/* MESSAGE BUBBLES */
+.msg{
+  max-width:72%;
+  padding:10px 14px;
+  border-radius:16px;
+  font-size:14px;
+  line-height:1.4;
+  position:relative;
+  word-wrap:break-word;
+  animation:fadeIn .15s ease-in;
+}
+
+@keyframes fadeIn{
+  from{opacity:0;transform:translateY(4px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+.me{
+  align-self:flex-end;
+  background:#c207d6e6;
+  border-bottom-right-radius:9px;
+}
+
+.other{
+  align-self:flex-start;
+  background:#3aa306;
+  border-bottom-left-radius:4px;
+}
+
+/* MEDIA INSIDE MESSAGES */
+.msg img,
+.msg audio{
+  max-width:100%;
+  border-radius:12px;
+  margin-top:4px;
+}
+
+/* TIME */
+.time{
+  font-size:12px;
+  opacity:.6;
+  margin-top:6px;
+  text-align:right;
+}
+
+/* DELETE BUTTON */
+.delete-btn{
+  position:absolute;
+  top:-6px;
+  right:-6px;
+  background:#ff3333;
+  color:white;
+  border-radius:50%;
+  font-size:10px;
+  padding:4px 6px;
+  cursor:pointer;
+  box-shadow:0 2px 4px rgba(0,0,0,.4);
+}
+
+/* ===== AUDIO PREVIEW ===== */
+#audioPreview{
+  display:none;
+  background:#000;
+  padding:10px;
+  border-top:1px solid rgba(255,255,255,.08);
+}
+
+#audioPreview audio{
+  width:100%;
+  margin-bottom:8px;
+}
+
+.preview-actions{
+  display:flex;
+  gap:10px;
+}
+
+.preview-actions button{
+  flex:1;
+  padding:10px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+  font-weight:bold;
+}
+
+.cancel{
+  background:#da0909;
+  color:white;
+}
+
+.send-audio{
+  background:#00c853;
+  color:white;
+}
+
+/* ===== FOOTER (FIXED FOR MOBILE) ===== */
+footer{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:10px;
+  background:#000104;
+  border-top:1px solid rgba(255,255,255,.08);
+  flex-shrink:0;
+}
+
+/* INPUT */
+input[type=text]{
+  flex:1;
+  min-width:0;
+  padding:12px;
+  border-radius:14px;
+  border:none;
+  outline:none;
+  font-size:16px;
+}
+
+/* BUTTONS (ICONS WON’T DISAPPEAR) */
+button{
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  border:none;
+  border-radius:12px;
+  cursor:pointer;
+  background-color:#000;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+
+button img{
+  width:24px;
+  height:24px;
+}
+
+button:hover{
+  opacity:.9;
+}
+
+/* RECORDING STATE */
+.recording{
+  background:red !important;
+  animation:pulse 1s infinite;
+}
+
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(255,0,0,.6)}
+  70%{box-shadow:0 0 0 10px rgba(255,0,0,0)}
+  100%{box-shadow:0 0 0 0 rgba(255,0,0,0)}
+}
+
+/* MOBILE SAFETY */
+html, body{
+  -webkit-text-size-adjust:100%;
+  touch-action:manipulation;
+}
+
+
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="back" onclick="goBack()"> Back</div>
+  <img id="chatAvatar" src="https://via.placeholder.com/100">
+  <div id="chatName">Loading…</div>
+  <button onclick="logout()" style="margin-left:auto;background:red;color:white">Logout</button>
+</header>
+
+<div id="messages"></div>
+
+<!-- AUDIO PREVIEW -->
+<div id="audioPreview">
+  <audio id="previewAudio" controls></audio>
+  <div class="preview-actions">
+    <button class="cancel" onclick="cancelAudio()">Delete</button>
+    <button class="send-audio" onclick="sendAudio()">Send</button>
+  </div>
+</div>
+
+<footer>
+  <input type="file" id="imageInput" accept="image/*" hidden>
+  <button onclick="imageInput.click()"><img src="image.png"></button>
+  <button id="recBtn" onclick="toggleRecord()"><img src="rec.png"></button>
+  <input id="text" type="text" placeholder="Type message...">
+  <button onclick="sendText()"><img src="send.png"></button>
+  
+</footer>
+
+<script>
+let user, chatRef, msgRef;
+let recorder, recording=false, audioChunks=[], recordedAudio=null;
+
+const chatId=sessionStorage.getItem("chatId");
+if(!chatId) location.href="artist-inbox.html";
+
+/* AUTH */
+firebase.auth().onAuthStateChanged(u=>{
+  if(!u) return location.href="artist-login.html";
+  user=u;
+
+  chatRef=firebase.database().ref("chats/"+chatId);
+  msgRef=firebase.database().ref("messages/"+chatId);
+
+  chatRef.once("value").then(s=>{
+    const c=s.val();
+    if(c.artistId!==user.uid) return location.href="artist-inbox.html";
+    loadHeader(c);
+    loadMessages();
+    chatRef.update({unread_artist:0});
+  });
+});
+
+/* HEADER */
+function loadHeader(chat){
+  firebase.database().ref("jobs/"+chat.jobId).once("value").then(s=>{
+    chatName.innerText=s.val().companyName||"Producer";
+    chatAvatar.src=s.val().companyPhoto||"https://via.placeholder.com/100";
+  });
+}
+
+/* MESSAGES */
+function loadMessages(){
+  msgRef.on("child_added",snap=>{
+    const m=snap.val();
+    const div=document.createElement("div");
+    div.className="msg "+(m.sender===user.uid?"me":"other");
+
+    if(m.deleted){
+      div.innerText="This message was deleted";
+    }else if(m.type==="image"){
+      div.innerHTML=`<img src="${m.data}" style="max-width:100%">`;
+    }else if(m.type==="audio"){
+      div.innerHTML=`<audio controls src="${m.data}"></audio>`;
+    }else{
+      div.innerText=m.text;
+    }
+
+    const time=document.createElement("div");
+    time.className="time";
+    time.innerText=new Date(m.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    div.appendChild(time);
+
+    if(m.sender===user.uid && !m.deleted){
+      const del=document.createElement("div");
+      del.className="delete-btn";
+      del.innerText="✕";
+      del.onclick=()=>unsendMessage(snap.key);
+      div.appendChild(del);
+    }
+
+    messages.appendChild(div);
+    messages.scrollTop=messages.scrollHeight;
+  });
+}
+
+/* UNSEND */
+function unsendMessage(id){
+  if(confirm("Unsend this message?")){
+    msgRef.child(id).update({
+      deleted:true,
+      text:"",
+      data:"",
+      type:"system"
+    });
+  }
+}
+
+/* TEXT SEND */
+function sendText(){
+  const t=text.value.trim();
+  if(!t) return;
+  sendMessage({type:"text",text:t});
+  text.value="";
+}
+
+/* IMAGE */
+imageInput.onchange=()=>{
+  const f=imageInput.files[0];
+  if(!f||f.size>400*1024) return alert("Image too large");
+  const r=new FileReader();
+  r.onload=()=>sendMessage({type:"image",data:r.result});
+  r.readAsDataURL(f);
+};
+
+/* AUDIO RECORD */
+async function toggleRecord(){
+  if(!recording){
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    recorder=new MediaRecorder(stream);
+    audioChunks=[];
+    recorder.ondataavailable=e=>audioChunks.push(e.data);
+    recorder.onstop=()=>{
+      const blob=new Blob(audioChunks,{type:"audio/webm"});
+      const r=new FileReader();
+      r.onload=()=>{
+        recordedAudio=r.result;
+        previewAudio.src=recordedAudio;
+        audioPreview.style.display="block";
+      };
+      r.readAsDataURL(blob);
+    };
+    recorder.start();
+    recording=true;
+    recBtn.classList.add("recording");
+  }else{
+    recorder.stop();
+    recording=false;
+    recBtn.classList.remove("recording");
+  }
+}
+
+/* AUDIO PREVIEW ACTIONS */
+function cancelAudio(){
+  recordedAudio=null;
+  previewAudio.src="";
+  audioPreview.style.display="none";
+}
+
+function sendAudio(){
+  if(!recordedAudio) return;
+  sendMessage({type:"audio",data:recordedAudio});
+  cancelAudio();
+}
+
+/* PUSH */
+function sendMessage(p){
+  p.sender=user.uid;
+  p.time=Date.now();
+  p.seen=false;
+  msgRef.push(p);
+  chatRef.update({unread_producer:firebase.database.ServerValue.increment(1)});
+}
+
+/* NAV */
+function goBack(){location.href="artist-inbox.html"}
+function logout(){firebase.auth().signOut().then(()=>location.href="artist-login.html")}
+</script>
+
+</body>
+</html>

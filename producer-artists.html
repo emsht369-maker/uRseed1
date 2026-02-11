@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta
+  name="viewport"
+  content="width=device-width,
+           initial-scale=1,
+           maximum-scale=1,
+           minimum-scale=1,
+           user-scalable=no,
+           viewport-fit=cover"
+/>
+<script src="//code.tidio.co/vsnfaxk0z6a7osfu8bf1ntiwry9jybcp.js" async></script>
+
+<title>Available Artists | uRSeed</title>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="firebase-config.js"></script>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<style>
+ *{
+  box-sizing:border-box;
+}
+
+html, body{
+  height:100%;
+  -webkit-text-size-adjust:100%;
+  touch-action:manipulation;
+}
+
+body{
+  margin:0;
+  font-family:Segoe UI, Arial, sans-serif;
+  background:#020308;
+  color:white;
+}
+
+/* ===== HEADER ===== */
+header{
+  position:sticky;
+  top:0;
+  z-index:1000;
+  background:#0f1645;
+  padding:12px;
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:10px;
+  align-items:center;
+  transition:transform .3s ease;
+}
+
+/* hide on scroll */
+header.hide{
+  transform:translateY(-100%);
+}
+
+.logo{
+  color:#00ffd5;
+  font-weight:700;
+  font-size:1.1rem;
+  white-space:nowrap;
+}
+
+/* ===== SEARCH AREA ===== */
+.search{
+  grid-column:1 / -1;
+  display:flex;
+  gap:8px;
+}
+
+.search input{
+  flex:1;
+  min-width:0;
+  padding:12px;
+  border-radius:10px;
+  border:none;
+  font-size:16px; /* mobile zoom fix */
+}
+
+/* SEARCH BUTTON (CAN'T DISAPPEAR) */
+.search button{
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  border-radius:10px;
+  border:none;
+  background:#00ffd5;
+  cursor:pointer;
+  font-size:1rem;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+
+/* ===== HEADER ACTION BUTTONS ===== */
+.back,
+header button{
+  min-width:44px;
+  min-height:36px;
+  padding:6px 10px;
+  border-radius:8px;
+  font-size:.75rem;
+  cursor:pointer;
+  white-space:nowrap;
+  flex-shrink:0;
+}
+
+.back{
+  background:transparent;
+  color:#ff4d4d;
+}
+
+header button{
+  border:none;
+  background:#00ffd5;
+  color:#0b102e;
+  font-weight:600;
+}
+
+/* ===== MAIN ===== */
+main{
+  padding:16px;
+}
+
+main h2{
+  text-align:center;
+  color:#00ffd5;
+  margin-bottom:16px;
+  font-size:1.2rem;
+}
+
+/* ===== ARTIST GRID ===== */
+#artists{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:14px;
+}
+
+/* ===== CARD ===== */
+.card{
+  background:#121b4d;
+  padding:14px;
+  border-radius:16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.35);
+}
+
+.card img{
+  width:100%;
+  height:180px;
+  object-fit:cover;
+  border-radius:12px;
+}
+
+.card h3{
+  color:#00ffd5;
+  margin:10px 0 4px;
+}
+
+.card p{
+  font-size:.85rem;
+  margin:4px 0;
+  opacity:.9;
+}
+
+.card button{
+  margin-top:12px;
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:12px;
+  background:#00ffd5;
+  color:#0b102e;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.empty{
+  text-align:center;
+  opacity:.7;
+  margin-top:40px;
+}
+
+/* ===== TABLET ===== */
+@media (min-width:600px){
+  header{
+    grid-template-columns:auto 1fr auto auto auto;
+  }
+
+  .search{
+    grid-column:auto;
+  }
+
+  #artists{
+    grid-template-columns:repeat(2,1fr);
+  }
+}
+
+/* ===== DESKTOP ===== */
+@media (min-width:1024px){
+  main{
+    max-width:1200px;
+    margin:auto;
+  }
+
+  #artists{
+    grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+  }
+}
+ 
+</style>
+</head>
+
+<body>
+<header>
+    <div class="back" onclick="location.href='producer-inbox.html'"> chats</div>
+  <div class="logo">uRSeed</div>
+
+  <div class="search">
+    <input id="searchName" placeholder="Artist name">
+    <input id="searchKeyword" placeholder="Country or skill">
+    <button onclick="applySearch()">
+      <i class="fas fa-search"></i>
+    </button>
+  </div>
+
+  <div class="back" onclick="logout()">Logout</div>
+  <div class="back" onclick="location.href='index.html'">← Back</div>
+  <button onclick="location.href='producer-post-job.html'">Post Job</button>
+</header>
+
+
+<main>
+  <h2 style="color:#00ffd5;text-align:center">Available Artists</h2>
+  <div id="artists"></div>
+</main>
+
+<script>
+let currentUser;
+let allArtists=[];
+const artistsDiv=document.getElementById("artists");
+
+/* AUTH */
+firebase.auth().onAuthStateChanged(user=>{
+  if(!user){ location.href="producer-login.html"; return; }
+
+  firebase.database().ref("users/"+user.uid+"/role").once("value").then(s=>{
+    if(s.val()!=="producer"){
+      firebase.auth().signOut();
+      location.href="index.html";
+      return;
+    }
+    currentUser=user;
+    loadArtists();
+  });
+});
+
+/* LOAD ARTISTS */
+function loadArtists(){
+  artistsDiv.innerHTML="<div class='empty'>Loading...</div>";
+  firebase.database().ref("users").once("value").then(snap=>{
+    allArtists=[];
+    snap.forEach(c=>{
+      const u=c.val();
+      if(u.role==="artist"){
+        allArtists.push({
+          id:c.key,
+          name:u.name||"Unnamed Artist",
+          country:u.country||"",
+          skill:u.skill||"",
+          bio:u.bio||"",
+          photo:u.photo||"default-avatar.png"
+        });
+      }
+    });
+    renderArtists(allArtists);
+  });
+}
+
+/* RENDER */
+function renderArtists(list){
+  artistsDiv.innerHTML="";
+  if(!list.length){
+    artistsDiv.innerHTML="<div class='empty'>No artists found</div>";
+    return;
+  }
+
+  list.forEach(a=>{
+    const div=document.createElement("div");
+    div.className="card";
+    div.innerHTML=`
+      <img src="${a.photo}">
+      <h3>${a.name}</h3>
+      <p><b>Country:</b> ${a.country||"-"}</p>
+      <p><b>Skill:</b> ${a.skill||"-"}</p>
+      <p>${a.bio||""}</p>
+      <button onclick="startChat('${a.id}')">
+        <i class="fas fa-comments"></i> Contact
+      </button>
+    `;
+    artistsDiv.appendChild(div);
+  });
+}
+
+/* SEARCH */
+function applySearch(){
+  const n=searchName.value.toLowerCase();
+  const k=searchKeyword.value.toLowerCase();
+  renderArtists(allArtists.filter(a=>
+    (!n||a.name.toLowerCase().includes(n)) &&
+    (!k||a.country.toLowerCase().includes(k)||a.skill.toLowerCase().includes(k))
+  ));
+}
+
+searchName.oninput=applySearch;
+searchKeyword.oninput=applySearch;
+
+/* CHAT */
+function startChat(artistId){
+  const chatId=[currentUser.uid,artistId].sort().join("_");
+  const ref=firebase.database().ref("chats/"+chatId);
+  ref.once("value").then(s=>{
+    if(!s.exists()){
+      ref.set({
+        producerId:currentUser.uid,
+        artistId,
+        createdAt:Date.now(),
+        lastMessage:"",
+        lastTime:Date.now()
+      });
+    }
+    sessionStorage.setItem("chatId",chatId);
+    location.href="producer-chat.html";
+  });
+}
+
+function logout(){
+  firebase.auth().signOut().then(()=>location.href="producer-login.html");
+}
+</script>
+
+</body>
+</html>
